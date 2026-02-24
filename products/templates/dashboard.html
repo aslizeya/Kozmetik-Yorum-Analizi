@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trendyol Yorum Analizcisi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        body { background-color: #f1dac3; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .main-card { border-radius: 15px; border: none; background: white; box-shadow: 0 10px 30px rgba(0,0,0,0.05); padding: 30px; }
+        .urun-img-container { width: 100%; height: 220px; display: flex; align-items: center; justify-content: center; border: 1px solid #e9ecef; border-radius: 12px; padding: 10px; background: #fff; }
+        .urun-img-container img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .stat-box { border-radius: 12px; padding: 20px; color: white; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); height: 100%; display: flex; flex-direction: column; justify-content: center; }
+        .bg-trendyol { background-color: #f27a1a; }
+        .info-box { background: white; border-radius: 12px; padding: 20px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #5f5252; }
+        
+        /* YORUM KARTI */
+        .comment-card { border: none; border-left: 5px solid #ccc; background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); transition: all 0.2s; margin-bottom: 15px; }
+        .comment-card:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+        
+        .border-success { border-left-color: #28a745 !important; }
+        .border-danger { border-left-color: #dc3545 !important; }
+        .yildiz-sari { color: #ffc107; font-size: 1rem; }
+        .yildiz-gri { color: #e9ecef; font-size: 1rem; }
+        
+        /* TARİH */
+        .yorum-tarihi { font-size: 0.8rem; color: #666; font-weight: 600; background-color: #f8f9fa; padding: 4px 10px; border-radius: 20px; border: 1px solid #eee; }
+    </style>
+</head>
+<body>
+
+<div class="container py-5">
+    <div class="main-card mb-5">
+        <div class="row align-items-center">
+            <div class="col-md-3">
+                <div class="urun-img-container">
+                    {% if urun_gorseli %}
+                        <img src="{{ urun_gorseli }}" alt="Ürün Görseli">
+                    {% else %}
+                        <div class="text-muted text-center"><i class="bi bi-image fs-1"></i><br><small>Görsel Yok</small></div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-9">
+                {% if urun_adi and urun_adi != "Ürün Adı Bulunamadı" %}
+                    <h4 class="fw-bold mb-3 text-dark"><i class="bi bi-tag-fill text-warning"></i> {{ urun_adi }}</h4>
+                {% else %}
+                    <h4 class="fw-bold text-center mb-4">🟧 Trendyol Yorum Analizcisi</h4>
+                {% endif %}
+                <form method="POST" action="" onsubmit="loadingBtn()">
+                    {% csrf_token %}
+                    <div class="input-group input-group-lg mt-3">
+                        <input type="text" name="link" class="form-control" placeholder="Trendyol ürün linkini yapıştırın..." required>
+                        <button id="analizBtn" class="btn btn-warning text-white px-5 fw-bold" type="submit">Analiz Et</button>
+                    </div>
+                </form>
+                {% if hata_mesaji %}<div class="alert alert-danger mt-3 mb-0">{{ hata_mesaji }}</div>{% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if basarili %}
+    <div class="row g-4 mb-5">
+        <div class="col-md-3 col-6"><div class="stat-box bg-trendyol"><small class="opacity-75">Platform</small><h3 class="fw-bold mb-0">Trendyol</h3></div></div>
+        <div class="col-md-3 col-6"><div class="stat-box bg-secondary"><small class="opacity-75">Analiz Edilen</small><h3 class="fw-bold mb-0">{{ toplam_analiz }} Yorum</h3></div></div>
+        <div class="col-md-3 col-6"><div class="stat-box bg-success"><small class="opacity-75">Olumlu</small><h3 class="fw-bold mb-0">{{ olumlu }}</h3></div></div>
+        <div class="col-md-3 col-6"><div class="stat-box bg-danger"><small class="opacity-75">Olumsuz</small><h3 class="fw-bold mb-0">{{ olumsuz }}</h3></div></div>
+    </div>
+    
+    <div class="row g-4 mb-5 justify-content-center">
+        <div class="col-md-4 col-6">
+            <div class="info-box">
+                <i class="bi bi-star-fill text-warning fs-2 mb-2"></i>
+                <div class="text-muted small text-uppercase fw-bold">Site Puanı</div>
+                <div class="fw-bold fs-2 text-dark">{{ site_puani }} / 5</div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6">
+            <div class="info-box">
+                <i class="bi bi-chat-dots-fill text-info fs-2 mb-2"></i>
+                <div class="text-muted small text-uppercase fw-bold">Toplam Yorum</div>
+                <div class="fw-bold fs-2 text-dark">{{ toplam_yorum_sayisi }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold text-secondary mb-0"><i class="bi bi-chat-quote-fill"></i> En Yeni 25 Yorum</h5>
+            <span class="badge bg-light text-dark border">Tarihe Göre Sıralı</span>
+        </div>
+        <div class="card-body bg-light p-4">
+            {% for yorum in yorumlar %}
+            <div class="card p-3 comment-card border-{{ yorum.css_class }}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="badge bg-{{ yorum.css_class }} rounded-pill px-3 py-2">{{ yorum.durum }}</span>
+                        <div title="Verilen Puan: {{ yorum.yildiz }}">
+                            {% if yorum.yildiz > 0 %}
+                                {% for i in "x"|rjust:yorum.yildiz %}<i class="bi bi-star-fill yildiz-sari"></i>{% endfor %}
+                                {% with kalan=5|add:"-"|add:yorum.yildiz %}{% if kalan > 0 %}{% for i in "x"|rjust:kalan %}<i class="bi bi-star yildiz-gri"></i>{% endfor %}{% endif %}{% endwith %}
+                            {% else %}
+                                <small class="text-muted fst-italic" style="font-size: 0.8rem;">(Puan belirtilmemiş)</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if yorum.tarih %}
+                        <div class="yorum-tarihi"><i class="bi bi-calendar3"></i> {{ yorum.tarih }}</div>
+                    {% endif %}
+                </div>
+                <p class="mb-0 text-dark fs-6">{{ yorum.metin }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+<script>
+    function loadingBtn() {
+        var btn = document.getElementById("analizBtn");
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> İşleniyor...';
+    }
+</script>
+</body>
+</html>
